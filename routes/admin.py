@@ -9,7 +9,7 @@ from werkzeug.utils import secure_filename
 
 from decorators import super_admin_required
 from extensions import db
-from models import Album, Official, Photo, Post, User
+from models import Album, Official, Photo, Post, Setting, User
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -503,3 +503,96 @@ def delete_official(official_id):
     db.session.commit()
     flash(f"Perangkat '{name}' berhasil dihapus.", "info")
     return redirect(url_for("admin.officials"))
+
+
+# ---------- Manajemen Profil & Info Kontak Padukuhan ----------
+
+PROFILE_KEYS = (
+    "nama_padukuhan",
+    "sambutan",
+    "sejarah",
+    "visi",
+    "misi",
+    "potensi",
+    "alamat",
+    "whatsapp",
+    "email",
+    "peta_embed",
+)
+PROFILE_IMAGE_KEYS = (
+    "sambutan_image",
+    "sejarah_image",
+    "visi_image",
+    "misi_image",
+    "potensi_image",
+)
+
+
+def _extract_map_url(raw: str) -> str:
+    """Ambil URL src dari <iframe> atau konversi link Google Maps biasa ke format embed."""
+    match = re.search(r'src=["\']([^"\']+)["\']', raw)
+    url = match.group(1).strip() if match else raw.strip()
+
+    if "maps/embed" in url or "output=embed" in url:
+        return url
+
+    # Konversi link Google Maps biasa (@lat,lng atau /place/Nama) agar bisa di-embed
+    coord = re.search(r"@(-?\d+\.\d+),(-?\d+\.\d+)", url)
+    if coord:
+        return f"https://maps.google.com/maps?q={coord.group(1)},{coord.group(2)}&z=15&output=embed"
+
+    place = re.search(r"/maps/place/([^/@]+)", url)
+    if place:
+        return f"https://maps.google.com/maps?q={place.group(1)}&z=15&output=embed"
+
+    return url
+
+
+def _upsert_setting(key: str, value: str | None) -> None:
+    setting = db.session.get(Setting, key)
+    if setting:
+        setting.value = value
+    else:
+        db.session.add(Setting(key=key, value=value))
+
+
+@admin_bp.route("/profil", methods=["GET", "POST"])
+@login_required
+def profil():
+    all_keys = PROFILE_KEYS + PROFILE_IMAGE_KEYS
+    if request.method == "POST":
+        for key in PROFILE_KEYS:
+            value = request.form.get(key, "").strip()
+            if key == "whatsapp" and value:
+                value = re.sub(r"[^0-9]", "", value)
+                if value.startswith("0"):
+                    value = "62" + value[1:]
+            elif key == "peta_embed" and value:
+                value = _extract_map_url(value)
+                if "maps.app.goo.gl" in value or "goo.gl/maps" in value:
+                    flash(
+                        "Link pendek (maps.app.goo.gl) diblokir oleh iframe. "
+                        "Gunakan menu Bagikan -> Sematkan peta (Embed a map) di Google Maps.",
+                        "warning",
+                    )
+            _upsert_setting(key, value or None)
+
+        for img_key in PROFILE_IMAGE_KEYS:
+            if request.form.get(f"remove_{img_key}") == "1":
+                _upsert_setting(img_key, None)
+            try:
+                uploaded_url = _save_image(request.files.get(img_key), subfolder="profil")
+            except ValueError as err:
+                db.session.rollback()
+                flash(str(err), "danger")
+                data = {k: request.form.get(k, "") for k in PROFILE_KEYS}
+                return render_template("admin/profil.html", data=data)
+            if uploaded_url:
+                _upsert_setting(img_key, uploaded_url)
+
+        db.session.commit()
+        flash("Profil dan info kontak padukuhan berhasil disimpan.", "success")
+        return redirect(url_for("admin.profil"))
+
+    data = {s.key: s.value or "" for s in Setting.query.filter(Setting.key.in_(all_keys)).all()}
+    return render_template("admin/profil.html", data=data)

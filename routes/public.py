@@ -62,3 +62,8 @@ def officials():
         .all()
     )
     return render_template("public/officials.html", officials=all_officials)
+
+
+@public_bp.route("/profil")
+def profil():
+    return render_template("public/profil.html")

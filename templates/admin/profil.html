@@ -1,0 +1,185 @@
+{% extends "base_admin.html" %}
+{% block title %}Profil &amp; Kontak Padukuhan - Padukuhan Pakel{% endblock %}
+
+{% macro image_field(img_key, current_url) %}
+  <div class="mt-2 flex flex-wrap items-center gap-3">
+    <input
+      type="file"
+      id="{{ img_key }}"
+      name="{{ img_key }}"
+      accept=".png,.jpg,.jpeg,.webp"
+      class="text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
+    >
+    {% if current_url %}
+    <div class="flex items-center gap-2">
+      <img src="{{ current_url }}" alt="Preview" class="h-10 w-14 object-cover rounded border border-slate-200">
+      <label class="inline-flex items-center gap-1 text-xs text-red-600 cursor-pointer">
+        <input type="checkbox" name="remove_{{ img_key }}" value="1">
+        Hapus gambar
+      </label>
+    </div>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Profil &amp; Kontak Padukuhan</h1>
+      <p class="text-sm text-slate-500">Kelola sambutan, sejarah, visi, misi, potensi, serta info kontak &amp; peta wilayah.</p>
+    </div>
+    <a href="{{ url_for('public.profil') }}" target="_blank" class="px-3 py-2 rounded-lg text-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+      Lihat Halaman Profil ↗
+    </a>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" class="space-y-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- Bagian Konten Profil -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5">
+      <h2 class="text-base font-semibold text-slate-900 border-b border-slate-100 pb-2">Konten Profil</h2>
+
+      <div>
+        <label for="nama_padukuhan" class="block text-sm font-medium text-slate-700 mb-1">Nama Padukuhan / Situs</label>
+        <input
+          type="text"
+          id="nama_padukuhan"
+          name="nama_padukuhan"
+          value="{{ data.get('nama_padukuhan', '') }}"
+          placeholder="Contoh: Padukuhan Pakel"
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >
+      </div>
+
+      <div>
+        <label for="sambutan" class="block text-sm font-medium text-slate-700 mb-1">Sambutan Beranda</label>
+        <textarea
+          id="sambutan"
+          name="sambutan"
+          rows="3"
+          placeholder="Teks sambutan singkat yang tampil di halaman utama..."
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >{{ data.get('sambutan', '') }}</textarea>
+        <span class="block text-xs text-slate-500 mt-1">Gambar Sambutan (opsional):</span>
+        {{ image_field('sambutan_image', data.get('sambutan_image', '')) }}
+      </div>
+
+      <div>
+        <label for="sejarah" class="block text-sm font-medium text-slate-700 mb-1">Sejarah Padukuhan</label>
+        <textarea
+          id="sejarah"
+          name="sejarah"
+          rows="5"
+          placeholder="Ceritakan sejarah singkat Padukuhan Pakel..."
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >{{ data.get('sejarah', '') }}</textarea>
+        <span class="block text-xs text-slate-500 mt-1">Gambar Sejarah (opsional):</span>
+        {{ image_field('sejarah_image', data.get('sejarah_image', '')) }}
+      </div>
+
+      <div>
+        <label for="visi" class="block text-sm font-medium text-slate-700 mb-1">Visi</label>
+        <textarea
+          id="visi"
+          name="visi"
+          rows="3"
+          placeholder="Tuliskan visi padukuhan..."
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >{{ data.get('visi', '') }}</textarea>
+        <span class="block text-xs text-slate-500 mt-1">Gambar Visi (opsional):</span>
+        {{ image_field('visi_image', data.get('visi_image', '')) }}
+      </div>
+
+      <div>
+        <label for="misi" class="block text-sm font-medium text-slate-700 mb-1">Misi</label>
+        <textarea
+          id="misi"
+          name="misi"
+          rows="4"
+          placeholder="Tuliskan misi padukuhan..."
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >{{ data.get('misi', '') }}</textarea>
+        <span class="block text-xs text-slate-500 mt-1">Gambar Misi (opsional):</span>
+        {{ image_field('misi_image', data.get('misi_image', '')) }}
+      </div>
+
+      <div>
+        <label for="potensi" class="block text-sm font-medium text-slate-700 mb-1">Potensi Wilayah &amp; Masyarakat</label>
+        <textarea
+          id="potensi"
+          name="potensi"
+          rows="4"
+          placeholder="Pertanian, peternakan, kerajinan, wisata, dll..."
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >{{ data.get('potensi', '') }}</textarea>
+        <span class="block text-xs text-slate-500 mt-1">Gambar Potensi (opsional):</span>
+        {{ image_field('potensi_image', data.get('potensi_image', '')) }}
+      </div>
+    </div>
+
+    <!-- Bagian Kontak & Peta -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <h2 class="text-base font-semibold text-slate-900 border-b border-slate-100 pb-2">Info Kontak &amp; Peta Lokasi</h2>
+
+      <div>
+        <label for="alamat" class="block text-sm font-medium text-slate-700 mb-1">Alamat Lengkap</label>
+        <textarea
+          id="alamat"
+          name="alamat"
+          rows="2"
+          placeholder="Contoh: Padukuhan Pakel, Kalurahan ..., Kapanewon ..., Kabupaten ..."
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >{{ data.get('alamat', '') }}</textarea>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="whatsapp" class="block text-sm font-medium text-slate-700 mb-1">Nomor WhatsApp</label>
+          <input
+            type="text"
+            id="whatsapp"
+            name="whatsapp"
+            value="{{ data.get('whatsapp', '') }}"
+            placeholder="08123456789 (otomatis diubah ke 62...)"
+            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+        </div>
+
+        <div>
+          <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Email Resmi</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value="{{ data.get('email', '') }}"
+            placeholder="pakel@desa.id"
+            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          >
+        </div>
+      </div>
+
+      <div>
+        <label for="peta_embed" class="block text-sm font-medium text-slate-700 mb-1">Embed Google Maps</label>
+        <input
+          type="text"
+          id="peta_embed"
+          name="peta_embed"
+          value="{{ data.get('peta_embed', '') }}"
+          placeholder="Tempel link embed atau kode &lt;iframe&gt; dari Google Maps"
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >
+        <p class="text-xs text-slate-500 mt-1">Di Google Maps: klik Bagikan → Sematkan peta → salin HTML atau URL `src`-nya.</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition cursor-pointer">
+        Simpan Profil &amp; Kontak
+      </button>
+      <a href="{{ url_for('admin.dashboard') }}" class="text-sm text-slate-600 hover:text-slate-900">Batal</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

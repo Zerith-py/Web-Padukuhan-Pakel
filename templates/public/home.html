@@ -5,6 +5,9 @@
   <div class="container">
     <h1>Selamat Datang di {{ site.nama_padukuhan or 'Padukuhan' }}</h1>
     <p>{{ site.sambutan or 'Informasi resmi dan kegiatan padukuhan.' }}</p>
+    {% if site.sambutan_image %}
+      <img src="{{ site.sambutan_image }}" alt="{{ site.nama_padukuhan or 'Padukuhan Pakel' }}" style="max-width: 680px; width: 100%; max-height: 320px; object-fit: cover; border-radius: 8px; margin-top: 16px;">
+    {% endif %}
   </div>
 </section>
 

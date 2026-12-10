@@ -18,6 +18,7 @@
           <a href="{{ url_for('admin.posts') }}" class="hover:text-emerald-200 transition">Artikel</a>
           <a href="{{ url_for('admin.albums') }}" class="hover:text-emerald-200 transition">Galeri</a>
           <a href="{{ url_for('admin.officials') }}" class="hover:text-emerald-200 transition">Perangkat</a>
+          <a href="{{ url_for('admin.profil') }}" class="hover:text-emerald-200 transition">Profil</a>
           {% if current_user.is_super_admin %}
           <a href="{{ url_for('admin.users') }}" class="hover:text-emerald-200 transition">Kelola Admin</a>
           {% endif %}
