@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Admin - Padukuhan Pakel{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <nav class="bg-emerald-800 text-white shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <a href="{{ url_for('admin.dashboard') }}" class="font-bold text-lg tracking-tight">
+          Admin Padukuhan Pakel
+        </a>
+        <div class="flex items-center gap-4 text-sm">
+          <a href="{{ url_for('admin.dashboard') }}" class="hover:text-emerald-200 transition">Dashboard</a>
+          <a href="{{ url_for('admin.posts') }}" class="hover:text-emerald-200 transition">Artikel</a>
+          <a href="{{ url_for('admin.albums') }}" class="hover:text-emerald-200 transition">Galeri</a>
+          <a href="{{ url_for('admin.officials') }}" class="hover:text-emerald-200 transition">Perangkat</a>
+          {% if current_user.is_super_admin %}
+          <a href="{{ url_for('admin.users') }}" class="hover:text-emerald-200 transition">Kelola Admin</a>
+          {% endif %}
+          <a href="{{ url_for('auth.change_password') }}" class="hover:text-emerald-200 transition">Ganti Password</a>
+          <a href="{{ url_for('public.home') }}" target="_blank" class="hover:text-emerald-200 transition">Lihat Web ↗</a>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 text-sm">
+        <div class="text-right hidden sm:block">
+          <span class="font-medium">{{ current_user.name }}</span>
+          <span class="ml-1.5 px-2 py-0.5 text-xs rounded-full bg-emerald-700 text-emerald-100">
+            {{ "Super Admin" if current_user.is_super_admin else "Admin" }}
+          </span>
+        </div>
+        <form action="{{ url_for('auth.logout') }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="bg-emerald-900 hover:bg-emerald-950 px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">
+            Keluar
+          </button>
+        </form>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="space-y-2 mb-6">
+          {% for category, message in messages %}
+            {% set styles = {
+              'success': 'bg-emerald-50 border-emerald-200 text-emerald-800',
+              'danger': 'bg-red-50 border-red-200 text-red-800',
+              'warning': 'bg-amber-50 border-amber-200 text-amber-800',
+              'info': 'bg-sky-50 border-sky-200 text-sky-800'
+            } %}
+            <div class="border px-4 py-3 rounded-lg text-sm {{ styles.get(category, styles['info']) }}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

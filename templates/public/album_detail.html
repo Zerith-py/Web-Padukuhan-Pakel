@@ -1,0 +1,36 @@
+{% extends "public/base.html" %}
+{% block title %}{{ album.title }} - {{ site.nama_padukuhan or 'Padukuhan Pakel' }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <p><a href="{{ url_for('public.albums') }}">← Kembali ke Galeri</a></p>
+
+    <h1 style="color: #1f4e78; margin-bottom: 6px;">{{ album.title }}</h1>
+    <p style="color: #666; font-size: 0.9rem; margin-top: 0;">
+      {{ album.photos|length }} foto
+      {% if album.event_date %} &bull; {{ album.event_date|tgl }}{% endif %}
+    </p>
+    {% if album.description %}
+      <p>{{ album.description }}</p>
+    {% endif %}
+
+    {% if album.photos %}
+      <div class="grid" style="margin-top: 20px;">
+        {% for photo in album.photos %}
+          <figure class="card" style="margin: 0;">
+            <a href="{{ photo.image_url }}" target="_blank" rel="noopener">
+              <img src="{{ photo.image_url }}" alt="{{ photo.caption or album.title }}" loading="lazy" style="height: 200px;">
+            </a>
+            {% if photo.caption %}
+              <figcaption class="card-body" style="font-size: 0.9rem;">{{ photo.caption }}</figcaption>
+            {% endif %}
+          </figure>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Album ini belum memiliki foto.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

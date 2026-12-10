@@ -1,0 +1,100 @@
+{% extends "base_admin.html" %}
+{% block title %}Struktur Perangkat - Padukuhan Pakel{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Struktur Perangkat Padukuhan</h1>
+    <p class="text-sm text-slate-500">Tambah, ubah, atur urutan tampil, dan aktif/nonaktifkan perangkat padukuhan.</p>
+  </div>
+  <a href="{{ url_for('admin.create_official') }}" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+    + Tambah Perangkat
+  </a>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  {% if officials %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+        <tr>
+          <th class="px-6 py-3">Perangkat</th>
+          <th class="px-4 py-3">Jabatan</th>
+          <th class="px-4 py-3">Urutan</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-6 py-3 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        {% for item in officials %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-6 py-4">
+            <div class="flex items-center gap-3">
+              {% if item.photo_url %}
+              <img src="{{ item.photo_url }}" alt="{{ item.name }}" class="w-10 h-10 rounded-full object-cover border border-slate-200">
+              {% else %}
+              <div class="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-xs font-semibold text-slate-600">
+                {{ item.name[:1]|upper }}
+              </div>
+              {% endif %}
+              <div>
+                <div class="font-medium text-slate-900">{{ item.name }}</div>
+                {% if item.phone %}
+                <div class="text-xs text-slate-500">{{ item.phone }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 text-slate-700">{{ item.position }}</td>
+          <td class="px-4 py-4">
+            <form action="{{ url_for('admin.update_official_order', official_id=item.id) }}" method="POST" class="flex items-center gap-1.5">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input
+                type="number"
+                name="sort_order"
+                value="{{ item.sort_order }}"
+                class="w-16 px-2 py-1 border border-slate-300 rounded text-xs"
+              >
+              <button type="submit" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs cursor-pointer">
+                Simpan
+              </button>
+            </form>
+          </td>
+          <td class="px-4 py-4">
+            {% if item.is_active %}
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Aktif</span>
+            {% else %}
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-200 text-slate-700">Nonaktif</span>
+            {% endif %}
+          </td>
+          <td class="px-6 py-4 text-right">
+            <div class="flex flex-wrap justify-end gap-2">
+              <a href="{{ url_for('admin.edit_official', official_id=item.id) }}" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-100">
+                Edit
+              </a>
+              <form action="{{ url_for('admin.toggle_official_status', official_id=item.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer {{ 'border-amber-200 text-amber-700 hover:bg-amber-50' if item.is_active else 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }}">
+                  {{ 'Nonaktifkan' if item.is_active else 'Aktifkan' }}
+                </button>
+              </form>
+              <form action="{{ url_for('admin.delete_official', official_id=item.id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data perangkat ini?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="px-2.5 py-1 rounded-md text-xs font-medium border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer">
+                  Hapus
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-8 text-center text-sm text-slate-500">
+    Belum ada data perangkat padukuhan. <a href="{{ url_for('admin.create_official') }}" class="text-emerald-700 font-medium hover:underline">Tambah perangkat pertama</a>.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

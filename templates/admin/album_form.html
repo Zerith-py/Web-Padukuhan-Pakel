@@ -1,0 +1,70 @@
+{% extends "base_admin.html" %}
+{% block title %}{{ 'Edit Album' if is_edit else 'Buat Album Baru' }} - Padukuhan Pakel{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+  <div class="mb-6 flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-slate-900">{{ 'Edit Album' if is_edit else 'Buat Album Baru' }}</h1>
+    <a href="{{ url_for('admin.albums') }}" class="text-sm text-slate-600 hover:text-slate-900">← Kembali</a>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div>
+      <label for="title" class="block text-sm font-medium text-slate-700 mb-1">Judul Album</label>
+      <input
+        type="text"
+        id="title"
+        name="title"
+        value="{{ album.title or '' }}"
+        required
+        maxlength="150"
+        placeholder="Contoh: Peringatan HUT RI ke-81"
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div>
+      <label for="event_date" class="block text-sm font-medium text-slate-700 mb-1">Tanggal Kegiatan (opsional)</label>
+      <input
+        type="date"
+        id="event_date"
+        name="event_date"
+        value="{{ album.event_date.isoformat() if album.event_date else '' }}"
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div>
+      <label for="description" class="block text-sm font-medium text-slate-700 mb-1">Deskripsi Singkat (opsional)</label>
+      <textarea
+        id="description"
+        name="description"
+        rows="3"
+        placeholder="Keterangan singkat tentang kegiatan..."
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >{{ album.description or '' }}</textarea>
+    </div>
+
+    <div>
+      <label for="cover" class="block text-sm font-medium text-slate-700 mb-1">Foto Sampul Album (opsional)</label>
+      <input
+        type="file"
+        id="cover"
+        name="cover"
+        accept=".png,.jpg,.jpeg,.webp"
+        class="w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
+      >
+      <p class="text-xs text-slate-500 mt-1">Jika dikosongkan, foto pertama yang diupload ke album otomatis menjadi sampul.</p>
+    </div>
+
+    <div class="flex items-center gap-3 pt-2">
+      <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+        {{ 'Simpan Perubahan' if is_edit else 'Buat Album & Upload Foto' }}
+      </button>
+      <a href="{{ url_for('admin.albums') }}" class="text-sm text-slate-600 hover:text-slate-900">Batal</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

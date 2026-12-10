@@ -1,0 +1,93 @@
+{% extends "base_admin.html" %}
+{% block title %}Kelola Artikel - Padukuhan Pakel{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Kelola Artikel</h1>
+    <p class="text-sm text-slate-500">Tambah, ubah, simpan draft, atau terbitkan berita, kegiatan, dan pengumuman.</p>
+  </div>
+  <a href="{{ url_for('admin.create_post') }}" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+    + Tulis Artikel Baru
+  </a>
+</div>
+
+<div class="flex gap-2 mb-4 text-sm">
+  <a href="{{ url_for('admin.posts') }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-slate-800 text-white border-slate-800' if not status_filter else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+    Semua
+  </a>
+  <a href="{{ url_for('admin.posts', status='terbit') }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-emerald-700 text-white border-emerald-700' if status_filter == 'terbit' else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+    Terbit
+  </a>
+  <a href="{{ url_for('admin.posts', status='draft') }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-amber-600 text-white border-amber-600' if status_filter == 'draft' else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+    Draft
+  </a>
+</div>
+
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+  {% if posts %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+        <tr>
+          <th class="px-6 py-3">Judul</th>
+          <th class="px-4 py-3">Kategori</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3">Tanggal</th>
+          <th class="px-6 py-3 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        {% for post in posts %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-6 py-4">
+            <div class="font-medium text-slate-900">{{ post.title }}</div>
+            <div class="text-xs text-slate-500">Oleh {{ post.author.name if post.author else 'Admin' }}</div>
+          </td>
+          <td class="px-4 py-4 capitalize text-slate-700">{{ post.category }}</td>
+          <td class="px-4 py-4">
+            {% if post.status == 'terbit' %}
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Terbit</span>
+            {% else %}
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Draft</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-4 text-xs text-slate-500">
+            {{ (post.published_at or post.created_at)|tgl }}
+          </td>
+          <td class="px-6 py-4 text-right">
+            <div class="flex flex-wrap justify-end gap-2">
+              {% if post.status == 'terbit' %}
+              <a href="{{ url_for('public.post_detail', slug=post.slug) }}" target="_blank" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-100">
+                Lihat
+              </a>
+              {% endif %}
+              <a href="{{ url_for('admin.edit_post', post_id=post.id) }}" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-100">
+                Edit
+              </a>
+              <form action="{{ url_for('admin.toggle_post_status', post_id=post.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer {{ 'border-amber-200 text-amber-700 hover:bg-amber-50' if post.status == 'terbit' else 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }}">
+                  {{ 'Jadikan Draft' if post.status == 'terbit' else 'Terbitkan' }}
+                </button>
+              </form>
+              <form action="{{ url_for('admin.delete_post', post_id=post.id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus artikel ini?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="px-2.5 py-1 rounded-md text-xs font-medium border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer">
+                  Hapus
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-8 text-center text-sm text-slate-500">
+    Belum ada artikel. <a href="{{ url_for('admin.create_post') }}" class="text-emerald-700 font-medium hover:underline">Tulis artikel pertama</a>.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

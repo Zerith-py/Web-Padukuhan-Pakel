@@ -1,0 +1,499 @@
+import os
+import re
+import uuid
+from datetime import date, datetime, timezone
+
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
+from werkzeug.utils import secure_filename
+
+from decorators import super_admin_required
+from extensions import db
+from models import Album, Official, Photo, Post, User
+
+admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+POST_CATEGORIES = ("berita", "kegiatan", "pengumuman")
+
+
+def _generate_unique_slug(title: str, exclude_id: int | None = None) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "artikel"
+    slug = base[:200]
+    counter = 2
+    while True:
+        query = Post.query.filter_by(slug=slug)
+        if exclude_id is not None:
+            query = query.filter(Post.id != exclude_id)
+        if not query.first():
+            return slug
+        slug = f"{base[:190]}-{counter}"
+        counter += 1
+
+
+def _save_image(file, subfolder: str = "posts") -> str | None:
+    if not file or not file.filename:
+        return None
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+    if ext not in ALLOWED_EXTENSIONS:
+        raise ValueError("Format foto harus PNG, JPG, JPEG, atau WEBP.")
+    filename = f"{uuid.uuid4().hex}_{secure_filename(file.filename)}"
+    upload_dir = os.path.join(current_app.static_folder, "uploads", subfolder)
+    os.makedirs(upload_dir, exist_ok=True)
+    file.save(os.path.join(upload_dir, filename))
+    return url_for("static", filename=f"uploads/{subfolder}/{filename}")
+
+
+@admin_bp.route("/")
+@admin_bp.route("/dashboard")
+@login_required
+def dashboard():
+    published_posts = Post.query.filter_by(status="terbit").count()
+    draft_posts = Post.query.filter_by(status="draft").count()
+    total_albums = Album.query.count()
+    total_admins = User.query.count() if current_user.is_super_admin else None
+
+    return render_template(
+        "admin/dashboard.html",
+        published_posts=published_posts,
+        draft_posts=draft_posts,
+        total_albums=total_albums,
+        total_admins=total_admins,
+    )
+
+
+@admin_bp.route("/users")
+@login_required
+@super_admin_required
+def users():
+    all_users = User.query.order_by(User.created_at.desc()).all()
+    return render_template("admin/users.html", users=all_users)
+
+
+@admin_bp.route("/users/create", methods=["POST"])
+@login_required
+@super_admin_required
+def create_user():
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    role = request.form.get("role", "admin").strip()
+
+    if not name or not email or not password:
+        flash("Nama, email, dan password wajib diisi.", "danger")
+        return redirect(url_for("admin.users"))
+
+    if len(password) < 6:
+        flash("Password minimal 6 karakter.", "danger")
+        return redirect(url_for("admin.users"))
+
+    if role not in ("admin", "super_admin"):
+        role = "admin"
+
+    if User.query.filter_by(email=email).first():
+        flash(f"Email {email} sudah terdaftar.", "danger")
+        return redirect(url_for("admin.users"))
+
+    new_user = User(name=name, email=email, role=role, is_active=True)
+    new_user.set_password(password)
+    db.session.add(new_user)
+    db.session.commit()
+
+    flash(f"Akun {role.replace('_', ' ').title()} untuk {name} berhasil dibuat.", "success")
+    return redirect(url_for("admin.users"))
+
+
+@admin_bp.route("/users/<int:user_id>/toggle-status", methods=["POST"])
+@login_required
+@super_admin_required
+def toggle_user_status(user_id):
+    user = User.query.get_or_404(user_id)
+    if user.id == current_user.id:
+        flash("Anda tidak dapat menonaktifkan akun Anda sendiri.", "warning")
+        return redirect(url_for("admin.users"))
+
+    user.is_active = not user.is_active
+    db.session.commit()
+    status_label = "diaktifkan" if user.is_active else "dinonaktifkan"
+    flash(f"Akun {user.name} berhasil {status_label}.", "success")
+    return redirect(url_for("admin.users"))
+
+
+@admin_bp.route("/users/<int:user_id>/reset-password", methods=["POST"])
+@login_required
+@super_admin_required
+def reset_user_password(user_id):
+    user = User.query.get_or_404(user_id)
+    new_password = request.form.get("new_password", "")
+
+    if len(new_password) < 6:
+        flash("Password baru minimal 6 karakter.", "danger")
+        return redirect(url_for("admin.users"))
+
+    user.set_password(new_password)
+    db.session.commit()
+    flash(f"Password untuk akun {user.name} berhasil direset.", "success")
+    return redirect(url_for("admin.users"))
+
+
+# ---------- Manajemen Artikel / Berita ----------
+
+@admin_bp.route("/posts")
+@login_required
+def posts():
+    status_filter = request.args.get("status", "").strip()
+    query = Post.query.order_by(Post.created_at.desc())
+    if status_filter in ("draft", "terbit"):
+        query = query.filter_by(status=status_filter)
+    return render_template("admin/posts.html", posts=query.all(), status_filter=status_filter)
+
+
+def _apply_post_form(post: Post, is_new: bool) -> str | None:
+    """Validasi dan terapkan data form artikel. Mengembalikan pesan error jika gagal."""
+    title = request.form.get("title", "").strip()
+    content = request.form.get("content", "").strip()
+    category = request.form.get("category", "berita").strip()
+    excerpt = request.form.get("excerpt", "").strip()
+    action = request.form.get("action", "draft").strip()
+
+    if not title or not content:
+        return "Judul dan isi artikel wajib diisi."
+
+    try:
+        new_cover = _save_image(request.files.get("cover"), subfolder="posts")
+    except ValueError as err:
+        return str(err)
+
+    post.title = title
+    post.slug = _generate_unique_slug(title, exclude_id=None if is_new else post.id)
+    post.category = category if category in POST_CATEGORIES else "berita"
+    post.excerpt = (excerpt or content[:160].replace("\n", " "))[:300]
+    post.content = content
+    if new_cover:
+        post.cover_url = new_cover
+
+    new_status = "terbit" if action == "terbit" else "draft"
+    if new_status == "terbit" and (post.status != "terbit" or not post.published_at):
+        post.published_at = datetime.now(timezone.utc)
+    post.status = new_status
+    return None
+
+
+@admin_bp.route("/posts/baru", methods=["GET", "POST"])
+@login_required
+def create_post():
+    post = Post()
+    if request.method == "POST":
+        post.author_id = current_user.id
+        error = _apply_post_form(post, is_new=True)
+        if error:
+            flash(error, "danger")
+            return render_template("admin/post_form.html", post=post, is_edit=False)
+        db.session.add(post)
+        db.session.commit()
+        msg = "Artikel berhasil diterbitkan!" if post.status == "terbit" else "Artikel disimpan sebagai draft."
+        flash(msg, "success")
+        return redirect(url_for("admin.posts"))
+
+    return render_template("admin/post_form.html", post=post, is_edit=False)
+
+
+@admin_bp.route("/posts/<int:post_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_post(post_id):
+    post = Post.query.get_or_404(post_id)
+    if request.method == "POST":
+        error = _apply_post_form(post, is_new=False)
+        if error:
+            flash(error, "danger")
+            return render_template("admin/post_form.html", post=post, is_edit=True)
+        db.session.commit()
+        flash("Artikel berhasil diperbarui.", "success")
+        return redirect(url_for("admin.posts"))
+
+    return render_template("admin/post_form.html", post=post, is_edit=True)
+
+
+@admin_bp.route("/posts/<int:post_id>/toggle-status", methods=["POST"])
+@login_required
+def toggle_post_status(post_id):
+    post = Post.query.get_or_404(post_id)
+    if post.status == "terbit":
+        post.status = "draft"
+        flash(f"Artikel '{post.title}' dikembalikan ke draft.", "info")
+    else:
+        post.status = "terbit"
+        if not post.published_at:
+            post.published_at = datetime.now(timezone.utc)
+        flash(f"Artikel '{post.title}' berhasil diterbitkan.", "success")
+    db.session.commit()
+    return redirect(url_for("admin.posts"))
+
+
+@admin_bp.route("/posts/<int:post_id>/hapus", methods=["POST"])
+@login_required
+def delete_post(post_id):
+    post = Post.query.get_or_404(post_id)
+    title = post.title
+    db.session.delete(post)
+    db.session.commit()
+    flash(f"Artikel '{title}' berhasil dihapus.", "info")
+    return redirect(url_for("admin.posts"))
+
+
+# ---------- Manajemen Galeri (Album & Foto) ----------
+
+@admin_bp.route("/albums")
+@login_required
+def albums():
+    all_albums = Album.query.order_by(Album.event_date.desc().nullslast(), Album.created_at.desc()).all()
+    return render_template("admin/albums.html", albums=all_albums)
+
+
+def _apply_album_form(album: Album) -> str | None:
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
+    event_date_str = request.form.get("event_date", "").strip()
+
+    if not title:
+        return "Judul album wajib diisi."
+
+    parsed_date = None
+    if event_date_str:
+        try:
+            parsed_date = date.fromisoformat(event_date_str)
+        except ValueError:
+            return "Format tanggal acara tidak valid."
+
+    try:
+        new_cover = _save_image(request.files.get("cover"), subfolder="gallery")
+    except ValueError as err:
+        return str(err)
+
+    album.title = title
+    album.description = description or None
+    album.event_date = parsed_date
+    if new_cover:
+        album.cover_url = new_cover
+    return None
+
+
+@admin_bp.route("/albums/baru", methods=["GET", "POST"])
+@login_required
+def create_album():
+    album = Album()
+    if request.method == "POST":
+        error = _apply_album_form(album)
+        if error:
+            flash(error, "danger")
+            return render_template("admin/album_form.html", album=album, is_edit=False)
+        db.session.add(album)
+        db.session.commit()
+        flash(f"Album '{album.title}' berhasil dibuat. Silakan upload foto ke album ini.", "success")
+        return redirect(url_for("admin.album_photos", album_id=album.id))
+
+    return render_template("admin/album_form.html", album=album, is_edit=False)
+
+
+@admin_bp.route("/albums/<int:album_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_album(album_id):
+    album = Album.query.get_or_404(album_id)
+    if request.method == "POST":
+        error = _apply_album_form(album)
+        if error:
+            flash(error, "danger")
+            return render_template("admin/album_form.html", album=album, is_edit=True)
+        db.session.commit()
+        flash(f"Album '{album.title}' berhasil diperbarui.", "success")
+        return redirect(url_for("admin.albums"))
+
+    return render_template("admin/album_form.html", album=album, is_edit=True)
+
+
+@admin_bp.route("/albums/<int:album_id>/hapus", methods=["POST"])
+@login_required
+def delete_album(album_id):
+    album = Album.query.get_or_404(album_id)
+    title = album.title
+    db.session.delete(album)
+    db.session.commit()
+    flash(f"Album '{title}' beserta seluruh fotonya berhasil dihapus.", "info")
+    return redirect(url_for("admin.albums"))
+
+
+@admin_bp.route("/albums/<int:album_id>/fotos")
+@login_required
+def album_photos(album_id):
+    album = Album.query.get_or_404(album_id)
+    return render_template("admin/album_photos.html", album=album)
+
+
+@admin_bp.route("/albums/<int:album_id>/fotos/upload", methods=["POST"])
+@login_required
+def upload_album_photos(album_id):
+    album = Album.query.get_or_404(album_id)
+    files = [f for f in request.files.getlist("photos") if f and f.filename]
+    caption = request.form.get("caption", "").strip() or None
+
+    if not files:
+        flash("Pilih minimal satu file foto untuk diupload.", "danger")
+        return redirect(url_for("admin.album_photos", album_id=album.id))
+
+    last_order = max((p.sort_order for p in album.photos), default=0)
+    added = 0
+    for idx, file in enumerate(files, start=1):
+        try:
+            image_url = _save_image(file, subfolder="gallery")
+        except ValueError as err:
+            flash(str(err), "danger")
+            return redirect(url_for("admin.album_photos", album_id=album.id))
+
+        photo = Photo(
+            album_id=album.id,
+            image_url=image_url,
+            caption=caption,
+            sort_order=last_order + idx,
+        )
+        db.session.add(photo)
+        if not album.cover_url:
+            album.cover_url = image_url
+        added += 1
+
+    db.session.commit()
+    flash(f"{added} foto berhasil ditambahkan ke album '{album.title}'.", "success")
+    return redirect(url_for("admin.album_photos", album_id=album.id))
+
+
+@admin_bp.route("/photos/<int:photo_id>/urutan", methods=["POST"])
+@login_required
+def update_photo(photo_id):
+    photo = Photo.query.get_or_404(photo_id)
+    try:
+        photo.sort_order = int(request.form.get("sort_order", photo.sort_order))
+    except ValueError:
+        flash("Urutan harus berupa angka.", "danger")
+        return redirect(url_for("admin.album_photos", album_id=photo.album_id))
+
+    photo.caption = request.form.get("caption", "").strip() or None
+    db.session.commit()
+    flash("Urutan & keterangan foto diperbarui.", "success")
+    return redirect(url_for("admin.album_photos", album_id=photo.album_id))
+
+
+@admin_bp.route("/photos/<int:photo_id>/hapus", methods=["POST"])
+@login_required
+def delete_photo(photo_id):
+    photo = Photo.query.get_or_404(photo_id)
+    album_id = photo.album_id
+    db.session.delete(photo)
+    db.session.commit()
+    flash("Foto berhasil dihapus dari album.", "info")
+    return redirect(url_for("admin.album_photos", album_id=album_id))
+
+
+# ---------- Manajemen Struktur Perangkat ----------
+
+@admin_bp.route("/officials")
+@login_required
+def officials():
+    all_officials = Official.query.order_by(Official.sort_order.asc(), Official.created_at.asc()).all()
+    return render_template("admin/officials.html", officials=all_officials)
+
+
+def _apply_official_form(official: Official) -> str | None:
+    name = request.form.get("name", "").strip()
+    position = request.form.get("position", "").strip()
+    phone = request.form.get("phone", "").strip() or None
+    sort_order_str = request.form.get("sort_order", "0").strip()
+
+    if not name or not position:
+        return "Nama dan jabatan perangkat wajib diisi."
+
+    try:
+        sort_order = int(sort_order_str) if sort_order_str else 0
+    except ValueError:
+        return "Urutan tampil harus berupa angka."
+
+    try:
+        new_photo = _save_image(request.files.get("photo"), subfolder="officials")
+    except ValueError as err:
+        return str(err)
+
+    official.name = name
+    official.position = position
+    official.phone = phone
+    official.sort_order = sort_order
+    if new_photo:
+        official.photo_url = new_photo
+    return None
+
+
+@admin_bp.route("/officials/baru", methods=["GET", "POST"])
+@login_required
+def create_official():
+    official = Official(sort_order=Official.query.count() + 1)
+    if request.method == "POST":
+        error = _apply_official_form(official)
+        if error:
+            flash(error, "danger")
+            return render_template("admin/official_form.html", official=official, is_edit=False)
+        db.session.add(official)
+        db.session.commit()
+        flash(f"Perangkat '{official.name}' berhasil ditambahkan.", "success")
+        return redirect(url_for("admin.officials"))
+
+    return render_template("admin/official_form.html", official=official, is_edit=False)
+
+
+@admin_bp.route("/officials/<int:official_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_official(official_id):
+    official = Official.query.get_or_404(official_id)
+    if request.method == "POST":
+        error = _apply_official_form(official)
+        if error:
+            flash(error, "danger")
+            return render_template("admin/official_form.html", official=official, is_edit=True)
+        db.session.commit()
+        flash(f"Data perangkat '{official.name}' berhasil diperbarui.", "success")
+        return redirect(url_for("admin.officials"))
+
+    return render_template("admin/official_form.html", official=official, is_edit=True)
+
+
+@admin_bp.route("/officials/<int:official_id>/urutan", methods=["POST"])
+@login_required
+def update_official_order(official_id):
+    official = Official.query.get_or_404(official_id)
+    try:
+        official.sort_order = int(request.form.get("sort_order", official.sort_order))
+    except ValueError:
+        flash("Urutan harus berupa angka.", "danger")
+        return redirect(url_for("admin.officials"))
+
+    db.session.commit()
+    flash(f"Urutan tampil '{official.name}' diperbarui.", "success")
+    return redirect(url_for("admin.officials"))
+
+
+@admin_bp.route("/officials/<int:official_id>/toggle-status", methods=["POST"])
+@login_required
+def toggle_official_status(official_id):
+    official = Official.query.get_or_404(official_id)
+    official.is_active = not official.is_active
+    db.session.commit()
+    status_label = "diaktifkan" if official.is_active else "dinonaktifkan"
+    flash(f"Perangkat '{official.name}' berhasil {status_label}.", "success")
+    return redirect(url_for("admin.officials"))
+
+
+@admin_bp.route("/officials/<int:official_id>/hapus", methods=["POST"])
+@login_required
+def delete_official(official_id):
+    official = Official.query.get_or_404(official_id)
+    name = official.name
+    db.session.delete(official)
+    db.session.commit()
+    flash(f"Perangkat '{name}' berhasil dihapus.", "info")
+    return redirect(url_for("admin.officials"))

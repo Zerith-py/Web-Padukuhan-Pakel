@@ -1,0 +1,109 @@
+{% extends "base_admin.html" %}
+{% block title %}Foto Album: {{ album.title }} - Padukuhan Pakel{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">{{ album.title }}</h1>
+    <p class="text-sm text-slate-500">
+      {{ album.photos|length }} foto
+      {% if album.event_date %} &bull; {{ album.event_date|tgl }}{% endif %}
+    </p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{{ url_for('public.album_detail', album_id=album.id) }}" target="_blank" class="px-3 py-2 rounded-lg text-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+      Lihat di Web ↗
+    </a>
+    <a href="{{ url_for('admin.albums') }}" class="px-3 py-2 rounded-lg text-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+      ← Semua Album
+    </a>
+  </div>
+</div>
+
+<!-- Form Upload Foto -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-6">
+  <h2 class="text-base font-semibold text-slate-900 mb-3">Upload Foto ke Album</h2>
+  <form action="{{ url_for('admin.upload_album_photos', album_id=album.id) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div>
+      <label for="photos" class="block text-sm font-medium text-slate-700 mb-1">Pilih Foto (bisa banyak sekaligus)</label>
+      <input
+        type="file"
+        id="photos"
+        name="photos"
+        multiple
+        required
+        accept=".png,.jpg,.jpeg,.webp"
+        class="w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
+      >
+    </div>
+
+    <div>
+      <label for="caption" class="block text-sm font-medium text-slate-700 mb-1">Keterangan Foto (opsional)</label>
+      <input
+        type="text"
+        id="caption"
+        name="caption"
+        maxlength="200"
+        placeholder="Keterangan singkat foto"
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div>
+      <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+        Upload Foto
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Daftar Foto -->
+{% if album.photos %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+  {% for photo in album.photos %}
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+    <img src="{{ photo.image_url }}" alt="{{ photo.caption or album.title }}" class="w-full h-48 object-cover">
+
+    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+      <form action="{{ url_for('admin.update_photo', photo_id=photo.id) }}" method="POST" class="space-y-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="flex items-center gap-2">
+          <label class="text-xs text-slate-600 shrink-0">Urutan:</label>
+          <input
+            type="number"
+            name="sort_order"
+            value="{{ photo.sort_order }}"
+            class="w-20 px-2 py-1 border border-slate-300 rounded text-xs"
+          >
+        </div>
+        <input
+          type="text"
+          name="caption"
+          value="{{ photo.caption or '' }}"
+          maxlength="200"
+          placeholder="Keterangan foto"
+          class="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs"
+        >
+        <button type="submit" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 py-1.5 rounded text-xs font-medium transition cursor-pointer">
+          Simpan Urutan / Keterangan
+        </button>
+      </form>
+
+      <form action="{{ url_for('admin.delete_photo', photo_id=photo.id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus foto ini?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="w-full border border-red-200 text-red-700 hover:bg-red-50 py-1.5 rounded text-xs font-medium transition cursor-pointer">
+          Hapus Foto
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+  Album ini belum memiliki foto. Silakan upload foto menggunakan form di atas.
+</div>
+{% endif %}
+{% endblock %}

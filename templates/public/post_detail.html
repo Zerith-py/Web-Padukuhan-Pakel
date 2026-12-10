@@ -1,0 +1,27 @@
+{% extends "public/base.html" %}
+{% block title %}{{ post.title }} - {{ site.nama_padukuhan or 'Padukuhan Pakel' }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 760px;">
+    <p><a href="{{ url_for('public.posts') }}">← Kembali ke Daftar Berita</a></p>
+
+    <span class="tag">{{ post.category|capitalize }}</span>
+    <h1 style="color: #1f4e78; margin: 10px 0 6px;">{{ post.title }}</h1>
+    <p style="color: #666; font-size: 0.9rem; margin-top: 0;">
+      Diterbitkan {{ post.published_at|tgl }}
+      {% if post.author %} &bull; Oleh {{ post.author.name }}{% endif %}
+    </p>
+
+    {% if post.cover_url %}
+      <img
+        src="{{ post.cover_url }}"
+        alt="{{ post.title }}"
+        style="width: 100%; max-height: 420px; object-fit: cover; border-radius: 8px; margin: 16px 0;"
+      >
+    {% endif %}
+
+    <div style="white-space: pre-line; margin-top: 20px;">{{ post.content }}</div>
+  </div>
+</section>
+{% endblock %}

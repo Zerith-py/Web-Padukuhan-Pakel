@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site.nama_padukuhan or 'Website Padukuhan' }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="{{ url_for('public.home') }}" class="brand">{{ site.nama_padukuhan or 'Padukuhan' }}</a>
+      <nav class="nav-links">
+        <a href="{{ url_for('public.home') }}">Beranda</a>
+        <a href="{{ url_for('public.posts') }}">Berita</a>
+        <a href="{{ url_for('public.albums') }}">Galeri</a>
+        <a href="{{ url_for('public.officials') }}">Perangkat</a>
+        {# Link halaman lain (profil) ditambah nanti #}
+        {% if current_user.is_authenticated %}
+          <a class="btn" href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline" type="submit">Logout</button>
+          </form>
+        {% else %}
+          <a class="btn" href="{{ url_for('auth.login') }}">Login Admin</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; {{ site.nama_padukuhan or 'Padukuhan' }}</p>
+      {% if site.alamat %}<p>{{ site.alamat }}</p>{% endif %}
+    </div>
+  </footer>
+</body>
+</html>

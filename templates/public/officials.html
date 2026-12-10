@@ -1,0 +1,32 @@
+{% extends "public/base.html" %}
+{% block title %}Struktur Perangkat - {{ site.nama_padukuhan or 'Padukuhan Pakel' }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h2>Struktur Perangkat Padukuhan</h2>
+
+    {% if officials %}
+      <div class="grid">
+        {% for item in officials %}
+          <article class="card" style="text-align: center;">
+            {% if item.photo_url %}
+              <img src="{{ item.photo_url }}" alt="{{ item.name }}" loading="lazy" style="height: 220px;">
+            {% else %}
+              <div style="height: 220px; background: #e8f1f8; color: #1f4e78; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: bold;">
+                {{ item.name[:1]|upper }}
+              </div>
+            {% endif %}
+            <div class="card-body">
+              <h3>{{ item.name }}</h3>
+              <p style="margin: 4px 0 0; color: #555;">{{ item.position }}</p>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Data struktur perangkat belum tersedia.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
