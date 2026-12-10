@@ -48,17 +48,23 @@ def _save_image(file, subfolder: str = "posts") -> str | None:
 @admin_bp.route("/dashboard")
 @login_required
 def dashboard():
-    published_posts = Post.query.filter_by(status="terbit").count()
-    draft_posts = Post.query.filter_by(status="draft").count()
-    total_albums = Album.query.count()
-    total_admins = User.query.count() if current_user.is_super_admin else None
+    stats = {
+        "published_posts": Post.query.filter_by(status="terbit").count(),
+        "draft_posts": Post.query.filter_by(status="draft").count(),
+        "total_albums": Album.query.count(),
+        "total_photos": Photo.query.count(),
+        "active_officials": Official.query.filter_by(is_active=True).count(),
+        "total_officials": Official.query.count(),
+        "total_admins": User.query.count() if current_user.is_super_admin else None,
+    }
+    recent_posts = Post.query.order_by(Post.created_at.desc()).limit(5).all()
+    recent_albums = Album.query.order_by(Album.created_at.desc()).limit(5).all()
 
     return render_template(
         "admin/dashboard.html",
-        published_posts=published_posts,
-        draft_posts=draft_posts,
-        total_albums=total_albums,
-        total_admins=total_admins,
+        stats=stats,
+        recent_posts=recent_posts,
+        recent_albums=recent_albums,
     )
 
 
