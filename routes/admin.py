@@ -10,6 +10,7 @@ from werkzeug.utils import secure_filename
 from decorators import super_admin_required
 from extensions import db
 from models import Album, Official, Photo, Post, Setting, User
+from supabase_client import SUPABASE_STORAGE_BUCKET, get_storage_client
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -31,6 +32,14 @@ def _generate_unique_slug(title: str, exclude_id: int | None = None) -> str:
         counter += 1
 
 
+MIME_TYPES = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+}
+
+
 def _save_image(file, subfolder: str = "posts") -> str | None:
     if not file or not file.filename:
         return None
@@ -38,10 +47,30 @@ def _save_image(file, subfolder: str = "posts") -> str | None:
     if ext not in ALLOWED_EXTENSIONS:
         raise ValueError("Format foto harus PNG, JPG, JPEG, atau WEBP.")
     filename = f"{uuid.uuid4().hex}_{secure_filename(file.filename)}"
-    upload_dir = os.path.join(current_app.static_folder, "uploads", subfolder)
-    os.makedirs(upload_dir, exist_ok=True)
-    file.save(os.path.join(upload_dir, filename))
-    return url_for("static", filename=f"uploads/{subfolder}/{filename}")
+
+    # Saat mode automated testing lokal, simpan ke static/uploads agar tidak menyentuh bucket produksi
+    if current_app.config.get("TESTING"):
+        upload_dir = os.path.join(current_app.static_folder, "uploads", subfolder)
+        os.makedirs(upload_dir, exist_ok=True)
+        file.save(os.path.join(upload_dir, filename))
+        return url_for("static", filename=f"uploads/{subfolder}/{filename}")
+
+    storage = get_storage_client().storage
+    storage_path = f"{subfolder}/{filename}"
+    file_bytes = file.read()
+    try:
+        storage.from_(SUPABASE_STORAGE_BUCKET).upload(
+            path=storage_path,
+            file=file_bytes,
+            file_options={"content-type": MIME_TYPES[ext]},
+        )
+    except Exception as err:
+        raise ValueError(
+            f"Gagal upload ke Supabase Storage ({err}). "
+            "Pastikan SUPABASE_SECRET_KEY dan bucket 'media' sudah dikonfigurasi."
+        ) from err
+
+    return storage.from_(SUPABASE_STORAGE_BUCKET).get_public_url(storage_path)
 
 
 @admin_bp.route("/")
