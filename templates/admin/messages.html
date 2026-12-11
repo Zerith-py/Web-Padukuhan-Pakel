@@ -1,0 +1,74 @@
+{% extends "base_admin.html" %}
+{% block title %}Pesan Masuk - Padukuhan Pakel{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Pesan &amp; Saran Pengunjung</h1>
+    <p class="text-sm text-slate-500">
+      Baca dan tandai pesan masuk dari warga atau pengunjung website.
+      {% if unread_count %}
+      <span class="font-medium text-amber-700">({{ unread_count }} belum dibaca)</span>
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="flex gap-2 mb-4 text-sm">
+  <a href="{{ url_for('admin.messages') }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-slate-800 text-white border-slate-800' if not status_filter else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+    Semua
+  </a>
+  <a href="{{ url_for('admin.messages', status='belum') }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-amber-600 text-white border-amber-600' if status_filter == 'belum' else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+    Belum Dibaca
+  </a>
+  <a href="{{ url_for('admin.messages', status='dibaca') }}" class="px-3 py-1.5 rounded-lg border {{ 'bg-emerald-700 text-white border-emerald-700' if status_filter == 'dibaca' else 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' }}">
+    Sudah Dibaca
+  </a>
+</div>
+
+{% if messages %}
+<div class="space-y-4">
+  {% for msg in messages %}
+  <div class="bg-white rounded-xl border {{ 'border-amber-300 bg-amber-50/30' if not msg.is_read else 'border-slate-200' }} shadow-sm p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3 mb-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-semibold text-slate-900">{{ msg.name }}</span>
+          {% if not msg.is_read %}
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Baru / Belum Dibaca</span>
+          {% else %}
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Sudah Dibaca</span>
+          {% endif %}
+        </div>
+        <div class="text-xs text-slate-500 mt-0.5">
+          {{ msg.created_at|tgl }}
+          {% if msg.contact %} &bull; Kontak: {{ msg.contact }}{% endif %}
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <form action="{{ url_for('admin.toggle_message_read', message_id=msg.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="px-3 py-1 rounded-md text-xs font-medium border cursor-pointer {{ 'border-slate-200 text-slate-700 hover:bg-slate-100' if msg.is_read else 'border-emerald-200 text-emerald-700 hover:bg-emerald-50' }}">
+            {{ 'Tandai Belum Dibaca' if msg.is_read else 'Tandai Sudah Dibaca' }}
+          </button>
+        </form>
+        <form action="{{ url_for('admin.delete_message', message_id=msg.id) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus pesan ini?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="px-3 py-1 rounded-md text-xs font-medium border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer">
+            Hapus
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <p class="text-sm text-slate-700 whitespace-pre-line mt-3">{{ msg.message }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+  Belum ada pesan masuk{{ ' pada filter ini' if status_filter else '' }}.
+</div>
+{% endif %}
+{% endblock %}

@@ -11,6 +11,20 @@
   </div>
 </section>
 
+<section class="section alt" style="padding: 24px 0;">
+  <div class="container">
+    <h2 style="margin-bottom: 12px; font-size: 1.15rem;">Menu Cepat</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+      <a class="btn" href="{{ url_for('public.profil') }}">Profil Padukuhan</a>
+      <a class="btn" href="{{ url_for('public.officials') }}">Struktur Perangkat</a>
+      <a class="btn" href="{{ url_for('public.posts') }}">Berita &amp; Kegiatan</a>
+      <a class="btn" href="{{ url_for('public.albums') }}">Galeri Foto</a>
+      <a class="btn" href="{{ url_for('public.umkm') }}">UMKM Warga</a>
+      <a class="btn" href="{{ url_for('public.kontak') }}">Kontak &amp; Saran</a>
+    </div>
+  </div>
+</section>
+
 <section class="section">
   <div class="container">
     <h2>Berita &amp; Kegiatan Terbaru</h2>
@@ -75,6 +89,7 @@
     {% if site.whatsapp %}
       <a class="btn" href="https://wa.me/{{ site.whatsapp }}" target="_blank" rel="noopener">Hubungi via WhatsApp</a>
     {% endif %}
+    <a class="btn btn-outline" style="color: #1f4e78 !important; border-color: #1f4e78;" href="{{ url_for('public.kontak') }}">Kirim Kritik &amp; Saran</a>
   </div>
 </section>
 {% endif %}

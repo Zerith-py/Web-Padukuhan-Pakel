@@ -31,6 +31,10 @@
     {% else %}
       <p class="empty">Album ini belum memiliki foto.</p>
     {% endif %}
+
+    {% set target_type = 'album' %}
+    {% set target_id = album.id %}
+    {% include "public/_interactions.html" %}
   </div>
 </section>
 {% endblock %}

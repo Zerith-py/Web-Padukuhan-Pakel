@@ -9,7 +9,7 @@ from werkzeug.utils import secure_filename
 
 from decorators import super_admin_required
 from extensions import db
-from models import Album, Official, Photo, Post, Setting, User
+from models import Album, Comment, Message, Official, Photo, Post, Setting, Umkm, User
 from supabase_client import SUPABASE_STORAGE_BUCKET, get_storage_client
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -577,6 +577,13 @@ def _extract_map_url(raw: str) -> str:
     return url
 
 
+def _normalize_whatsapp(raw: str) -> str:
+    digits = re.sub(r"[^0-9]", "", raw)
+    if digits.startswith("0"):
+        return "62" + digits[1:]
+    return digits
+
+
 def _upsert_setting(key: str, value: str | None) -> None:
     setting = db.session.get(Setting, key)
     if setting:
@@ -593,9 +600,7 @@ def profil():
         for key in PROFILE_KEYS:
             value = request.form.get(key, "").strip()
             if key == "whatsapp" and value:
-                value = re.sub(r"[^0-9]", "", value)
-                if value.startswith("0"):
-                    value = "62" + value[1:]
+                value = _normalize_whatsapp(value)
             elif key == "peta_embed" and value:
                 value = _extract_map_url(value)
                 if "maps.app.goo.gl" in value or "goo.gl/maps" in value:
@@ -625,3 +630,174 @@ def profil():
 
     data = {s.key: s.value or "" for s in Setting.query.filter(Setting.key.in_(all_keys)).all()}
     return render_template("admin/profil.html", data=data)
+
+
+# ---------- Manajemen UMKM Warga ----------
+
+@admin_bp.route("/umkm")
+@login_required
+def umkm():
+    all_umkm = Umkm.query.order_by(Umkm.created_at.desc()).all()
+    return render_template("admin/umkm.html", umkm_list=all_umkm)
+
+
+def _apply_umkm_form(item: Umkm) -> str | None:
+    name = request.form.get("name", "").strip()
+    owner_name = request.form.get("owner_name", "").strip() or None
+    category = request.form.get("category", "").strip() or None
+    description = request.form.get("description", "").strip() or None
+    whatsapp_raw = request.form.get("whatsapp", "").strip()
+    maps_url = request.form.get("maps_url", "").strip() or None
+
+    if not name:
+        return "Nama usaha UMKM wajib diisi."
+
+    try:
+        new_photo = _save_image(request.files.get("photo"), subfolder="umkm")
+    except ValueError as err:
+        return str(err)
+
+    item.name = name
+    item.owner_name = owner_name
+    item.category = category
+    item.description = description
+    item.whatsapp = _normalize_whatsapp(whatsapp_raw) if whatsapp_raw else None
+    item.maps_url = maps_url
+    if new_photo:
+        item.photo_url = new_photo
+    return None
+
+
+@admin_bp.route("/umkm/baru", methods=["GET", "POST"])
+@login_required
+def create_umkm():
+    item = Umkm()
+    if request.method == "POST":
+        error = _apply_umkm_form(item)
+        if error:
+            flash(error, "danger")
+            return render_template("admin/umkm_form.html", item=item, is_edit=False)
+        db.session.add(item)
+        db.session.commit()
+        flash(f"UMKM '{item.name}' berhasil ditambahkan.", "success")
+        return redirect(url_for("admin.umkm"))
+
+    return render_template("admin/umkm_form.html", item=item, is_edit=False)
+
+
+@admin_bp.route("/umkm/<int:umkm_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_umkm(umkm_id):
+    item = Umkm.query.get_or_404(umkm_id)
+    if request.method == "POST":
+        error = _apply_umkm_form(item)
+        if error:
+            flash(error, "danger")
+            return render_template("admin/umkm_form.html", item=item, is_edit=True)
+        db.session.commit()
+        flash(f"Data UMKM '{item.name}' berhasil diperbarui.", "success")
+        return redirect(url_for("admin.umkm"))
+
+    return render_template("admin/umkm_form.html", item=item, is_edit=True)
+
+
+@admin_bp.route("/umkm/<int:umkm_id>/toggle-status", methods=["POST"])
+@login_required
+def toggle_umkm_status(umkm_id):
+    item = Umkm.query.get_or_404(umkm_id)
+    item.is_active = not item.is_active
+    db.session.commit()
+    status_label = "diaktifkan" if item.is_active else "dinonaktifkan"
+    flash(f"UMKM '{item.name}' berhasil {status_label}.", "success")
+    return redirect(url_for("admin.umkm"))
+
+
+@admin_bp.route("/umkm/<int:umkm_id>/hapus", methods=["POST"])
+@login_required
+def delete_umkm(umkm_id):
+    item = Umkm.query.get_or_404(umkm_id)
+    name = item.name
+    db.session.delete(item)
+    db.session.commit()
+    flash(f"UMKM '{name}' berhasil dihapus.", "info")
+    return redirect(url_for("admin.umkm"))
+
+
+@admin_bp.route("/comments/<int:comment_id>/hapus", methods=["POST"])
+@login_required
+def delete_comment(comment_id):
+    comment = Comment.query.get_or_404(comment_id)
+    target_type, target_id = comment.target_type, comment.target_id
+    db.session.delete(comment)
+    db.session.commit()
+    flash("Komentar berhasil dihapus.", "info")
+
+    if target_type == "post":
+        post = db.session.get(Post, target_id)
+        if post:
+            return redirect(url_for("public.post_detail", slug=post.slug) + "#interaksi")
+    elif target_type == "album":
+        return redirect(url_for("public.album_detail", album_id=target_id) + "#interaksi")
+    return redirect(url_for("admin.dashboard"))
+
+
+# ---------- Manajemen Pesan Masuk Pengunjung ----------
+
+@admin_bp.route("/messages")
+@login_required
+def messages():
+    status_filter = request.args.get("status", "").strip()
+    query = Message.query.order_by(Message.is_read.asc(), Message.created_at.desc())
+    if status_filter == "belum":
+        query = query.filter_by(is_read=False)
+    elif status_filter == "dibaca":
+        query = query.filter_by(is_read=True)
+    unread_count = Message.query.filter_by(is_read=False).count()
+    return render_template(
+        "admin/messages.html",
+        messages=query.all(),
+        status_filter=status_filter,
+        unread_count=unread_count,
+    )
+
+
+@admin_bp.route("/messages/<int:message_id>/toggle-read", methods=["POST"])
+@login_required
+def toggle_message_read(message_id):
+    msg = Message.query.get_or_404(message_id)
+    msg.is_read = not msg.is_read
+    db.session.commit()
+    label = "sudah dibaca" if msg.is_read else "belum dibaca"
+    flash(f"Pesan dari {msg.name} ditandai {label}.", "success")
+    return redirect(url_for("admin.messages"))
+
+
+@admin_bp.route("/messages/<int:message_id>/hapus", methods=["POST"])
+@login_required
+def delete_message(message_id):
+    msg = Message.query.get_or_404(message_id)
+    db.session.delete(msg)
+    db.session.commit()
+    flash("Pesan berhasil dihapus.", "info")
+    return redirect(url_for("admin.messages"))
+
+
+# ---------- Pengaturan Umum Situs (khusus Super Admin) ----------
+
+SITE_SETTING_KEYS = ("nama_padukuhan", "tagline", "footer_text")
+
+
+@admin_bp.route("/pengaturan", methods=["GET", "POST"])
+@login_required
+@super_admin_required
+def settings():
+    if request.method == "POST":
+        for key in SITE_SETTING_KEYS:
+            value = request.form.get(key, "").strip()
+            _upsert_setting(key, value or None)
+        db.session.commit()
+        flash("Pengaturan umum situs berhasil disimpan.", "success")
+        return redirect(url_for("admin.settings"))
+
+    data = {s.key: s.value or "" for s in Setting.query.filter(Setting.key.in_(SITE_SETTING_KEYS)).all()}
+    return render_template("admin/settings.html", data=data)

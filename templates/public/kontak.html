@@ -1,0 +1,48 @@
+{% extends "public/base.html" %}
+{% block title %}Kontak &amp; Saran - {{ site.nama_padukuhan or 'Padukuhan Pakel' }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 760px;">
+    <h2>Kontak &amp; Kirim Saran</h2>
+
+    {% if site.alamat or site.email or site.whatsapp %}
+      <div class="card" style="padding: 16px 20px; margin-bottom: 24px;">
+        {% if site.alamat %}<p style="margin: 4px 0;"><strong>Alamat:</strong> {{ site.alamat }}</p>{% endif %}
+        {% if site.email %}<p style="margin: 4px 0;"><strong>Email:</strong> {{ site.email }}</p>{% endif %}
+        {% if site.whatsapp %}
+          <p style="margin: 10px 0 4px;">
+            <a class="btn" href="https://wa.me/{{ site.whatsapp }}" target="_blank" rel="noopener">Hubungi via WhatsApp</a>
+          </p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="card" style="padding: 20px;">
+      <h3 style="margin-top: 0; color: #1f4e78;">Kirim Kritik &amp; Saran</h3>
+      <form method="POST" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="name">Nama Lengkap</label>
+        <input type="text" id="name" name="name" value="{{ name or '' }}" required maxlength="100" placeholder="Masukkan nama Anda">
+
+        <label for="contact">No. WhatsApp / Email (opsional)</label>
+        <input type="text" id="contact" name="contact" value="{{ contact or '' }}" maxlength="100" placeholder="Agar perangkat bisa menghubungi kembali">
+
+        <label for="message">Pesan / Saran</label>
+        <textarea
+          id="message"
+          name="message"
+          rows="4"
+          required
+          maxlength="2000"
+          placeholder="Tulis pesan, pertanyaan, atau saran untuk padukuhan..."
+          style="width: 100%; padding: 10px; border: 1px solid #bbb; border-radius: 6px; font-size: 1rem; font-family: inherit;"
+        >{{ message or '' }}</textarea>
+
+        <button type="submit" class="btn">Kirim Pesan</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

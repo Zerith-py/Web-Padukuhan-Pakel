@@ -98,6 +98,9 @@
                 {% endif %}
               </div>
               <div class="text-xs text-slate-500">{{ user.email }}</div>
+              <div class="text-xs text-slate-400 mt-0.5">
+                Login terakhir: {{ user.last_login_at|tgl if user.last_login_at else 'Belum pernah login' }}
+              </div>
             </td>
             <td class="px-4 py-4">
               <span class="px-2.5 py-1 rounded-full text-xs font-medium {{ 'bg-purple-100 text-purple-800' if user.is_super_admin else 'bg-slate-100 text-slate-700' }}">

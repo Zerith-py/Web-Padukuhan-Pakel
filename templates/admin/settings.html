@@ -1,0 +1,58 @@
+{% extends "base_admin.html" %}
+{% block title %}Pengaturan Situs - Padukuhan Pakel{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Pengaturan Umum Situs</h1>
+    <p class="text-sm text-slate-500">Atur nama situs, tagline, dan teks footer website (khusus Super Admin).</p>
+  </div>
+
+  <form method="POST" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div>
+      <label for="nama_padukuhan" class="block text-sm font-medium text-slate-700 mb-1">Nama Situs / Padukuhan</label>
+      <input
+        type="text"
+        id="nama_padukuhan"
+        name="nama_padukuhan"
+        value="{{ data.get('nama_padukuhan', '') }}"
+        placeholder="Contoh: Padukuhan Pakel"
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div>
+      <label for="tagline" class="block text-sm font-medium text-slate-700 mb-1">Tagline / Keterangan Singkat (opsional)</label>
+      <input
+        type="text"
+        id="tagline"
+        name="tagline"
+        value="{{ data.get('tagline', '') }}"
+        placeholder="Contoh: Kalurahan Hargosari, Tanjungsari, Gunungkidul"
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div>
+      <label for="footer_text" class="block text-sm font-medium text-slate-700 mb-1">Teks Footer (opsional)</label>
+      <input
+        type="text"
+        id="footer_text"
+        name="footer_text"
+        value="{{ data.get('footer_text', '') }}"
+        placeholder="Contoh: © 2026 Pemerintah Padukuhan Pakel"
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div class="flex items-center gap-3 pt-2">
+      <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+        Simpan Pengaturan
+      </button>
+      <a href="{{ url_for('admin.dashboard') }}" class="text-sm text-slate-600 hover:text-slate-900">Batal</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -22,6 +22,10 @@
     {% endif %}
 
     <div style="white-space: pre-line; margin-top: 20px;">{{ post.content }}</div>
+
+    {% set target_type = 'post' %}
+    {% set target_id = post.id %}
+    {% include "public/_interactions.html" %}
   </div>
 </section>
 {% endblock %}

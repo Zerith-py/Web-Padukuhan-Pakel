@@ -17,6 +17,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.Text, nullable=False)
     role = db.Column(db.String(20), nullable=False, default="admin")
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    last_login_at = db.Column(db.DateTime(timezone=True))
     created_at = now_col()
 
     def set_password(self, password):
@@ -113,6 +114,7 @@ class Umkm(db.Model):
     description = db.Column(db.Text)
     photo_url = db.Column(db.Text)
     whatsapp = db.Column(db.String(20))
+    maps_url = db.Column(db.Text)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = now_col()
 
@@ -125,4 +127,29 @@ class Message(db.Model):
     contact = db.Column(db.String(100))
     message = db.Column(db.Text, nullable=False)
     is_read = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = now_col()
+
+
+class Comment(db.Model):
+    __tablename__ = "comments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    target_type = db.Column(db.String(20), nullable=False)  # 'post' atau 'album'
+    target_id = db.Column(db.Integer, nullable=False, index=True)
+    author_name = db.Column(db.String(100), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    created_at = now_col()
+
+
+class Reaction(db.Model):
+    __tablename__ = "reactions"
+    __table_args__ = (
+        db.UniqueConstraint("target_type", "target_id", "visitor_key", name="uq_reaction_visitor"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    target_type = db.Column(db.String(20), nullable=False)  # 'post' atau 'album'
+    target_id = db.Column(db.Integer, nullable=False, index=True)
+    visitor_key = db.Column(db.String(64), nullable=False)
+    reaction_type = db.Column(db.String(10), nullable=False)  # 'like' atau 'dislike'
     created_at = now_col()

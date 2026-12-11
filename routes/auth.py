@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
@@ -29,6 +31,8 @@ def login():
             flash("Akun Anda sedang dinonaktifkan. Hubungi Super Admin.", "danger")
             return render_template("auth/login.html", email=email)
 
+        user.last_login_at = datetime.now(timezone.utc)
+        db.session.commit()
         login_user(user)
         flash(f"Selamat datang kembali, {user.name}!", "success")
 

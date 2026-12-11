@@ -1,0 +1,114 @@
+{% extends "base_admin.html" %}
+{% block title %}{{ 'Edit UMKM' if is_edit else 'Tambah UMKM' }} - Padukuhan Pakel{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+  <div class="mb-6 flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-slate-900">{{ 'Edit UMKM' if is_edit else 'Tambah UMKM' }}</h1>
+    <a href="{{ url_for('admin.umkm') }}" class="text-sm text-slate-600 hover:text-slate-900">← Kembali</a>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div>
+      <label for="name" class="block text-sm font-medium text-slate-700 mb-1">Nama Usaha / Produk</label>
+      <input
+        type="text"
+        id="name"
+        name="name"
+        value="{{ item.name or '' }}"
+        required
+        maxlength="150"
+        placeholder="Contoh: Keripik Tempe Bu Sari"
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="owner_name" class="block text-sm font-medium text-slate-700 mb-1">Nama Pemilik (opsional)</label>
+        <input
+          type="text"
+          id="owner_name"
+          name="owner_name"
+          value="{{ item.owner_name or '' }}"
+          maxlength="100"
+          placeholder="Contoh: Ibu Sari"
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >
+      </div>
+
+      <div>
+        <label for="category" class="block text-sm font-medium text-slate-700 mb-1">Kategori (opsional)</label>
+        <input
+          type="text"
+          id="category"
+          name="category"
+          value="{{ item.category or '' }}"
+          maxlength="50"
+          placeholder="Contoh: Kuliner, Kerajinan, Jasa"
+          class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        >
+      </div>
+    </div>
+
+    <div>
+      <label for="whatsapp" class="block text-sm font-medium text-slate-700 mb-1">Nomor WhatsApp (opsional)</label>
+      <input
+        type="text"
+        id="whatsapp"
+        name="whatsapp"
+        value="{{ item.whatsapp or '' }}"
+        maxlength="20"
+        placeholder="08123456789 (otomatis diubah ke 62...)"
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div>
+      <label for="maps_url" class="block text-sm font-medium text-slate-700 mb-1">Link Google Maps (opsional)</label>
+      <input
+        type="url"
+        id="maps_url"
+        name="maps_url"
+        value="{{ item.maps_url or '' }}"
+        placeholder="https://maps.app.goo.gl/... atau https://maps.google.com/..."
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >
+    </div>
+
+    <div>
+      <label for="description" class="block text-sm font-medium text-slate-700 mb-1">Deskripsi Produk / Usaha (opsional)</label>
+      <textarea
+        id="description"
+        name="description"
+        rows="4"
+        placeholder="Ceritakan produk unggulan, harga kisaran, atau jam buka..."
+        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+      >{{ item.description or '' }}</textarea>
+    </div>
+
+    <div>
+      <label for="photo" class="block text-sm font-medium text-slate-700 mb-1">Foto Produk / Usaha (opsional)</label>
+      <input
+        type="file"
+        id="photo"
+        name="photo"
+        accept=".png,.jpg,.jpeg,.webp"
+        class="w-full text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
+      >
+      {% if item.photo_url %}
+      <p class="text-xs text-slate-500 mt-1">Foto saat ini sudah ada. Upload file baru untuk mengganti.</p>
+      {% endif %}
+    </div>
+
+    <div class="flex items-center gap-3 pt-2">
+      <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+        {{ 'Simpan Perubahan' if is_edit else 'Simpan UMKM' }}
+      </button>
+      <a href="{{ url_for('admin.umkm') }}" class="text-sm text-slate-600 hover:text-slate-900">Batal</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

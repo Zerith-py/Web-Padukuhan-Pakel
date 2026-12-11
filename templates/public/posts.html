@@ -6,10 +6,27 @@
   <div class="container">
     <h2>Berita, Kegiatan &amp; Pengumuman</h2>
 
+    <form method="GET" action="{{ url_for('public.posts') }}" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+      {% if kategori %}
+        <input type="hidden" name="kategori" value="{{ kategori }}">
+      {% endif %}
+      <input
+        type="text"
+        name="q"
+        value="{{ q or '' }}"
+        placeholder="Cari judul atau isi berita..."
+        style="flex: 1; min-width: 220px; padding: 8px 12px; border: 1px solid #bbb; border-radius: 6px; font-size: 0.95rem;"
+      >
+      <button type="submit" class="btn">Cari</button>
+      {% if q %}
+        <a class="btn btn-outline" style="color: #1f4e78 !important; border-color: #1f4e78;" href="{{ url_for('public.posts', kategori=kategori or None) }}">Reset</a>
+      {% endif %}
+    </form>
+
     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;">
-      <a class="btn {{ '' if not kategori else 'btn-outline' }}" style="{{ 'color:#1f4e78 !important; border-color:#1f4e78;' if kategori else '' }}" href="{{ url_for('public.posts') }}">Semua</a>
+      <a class="btn {{ '' if not kategori else 'btn-outline' }}" style="{{ 'color:#1f4e78 !important; border-color:#1f4e78;' if kategori else '' }}" href="{{ url_for('public.posts', q=q or None) }}">Semua</a>
       {% for cat in ['berita', 'kegiatan', 'pengumuman'] %}
-      <a class="btn {{ '' if kategori == cat else 'btn-outline' }}" style="{{ 'color:#1f4e78 !important; border-color:#1f4e78;' if kategori != cat else '' }}" href="{{ url_for('public.posts', kategori=cat) }}">{{ cat|capitalize }}</a>
+      <a class="btn {{ '' if kategori == cat else 'btn-outline' }}" style="{{ 'color:#1f4e78 !important; border-color:#1f4e78;' if kategori != cat else '' }}" href="{{ url_for('public.posts', kategori=cat, q=q or None) }}">{{ cat|capitalize }}</a>
       {% endfor %}
     </div>
 

@@ -18,9 +18,12 @@
           <a href="{{ url_for('admin.posts') }}" class="hover:text-emerald-200 transition">Artikel</a>
           <a href="{{ url_for('admin.albums') }}" class="hover:text-emerald-200 transition">Galeri</a>
           <a href="{{ url_for('admin.officials') }}" class="hover:text-emerald-200 transition">Perangkat</a>
+          <a href="{{ url_for('admin.umkm') }}" class="hover:text-emerald-200 transition">UMKM</a>
+          <a href="{{ url_for('admin.messages') }}" class="hover:text-emerald-200 transition">Pesan</a>
           <a href="{{ url_for('admin.profil') }}" class="hover:text-emerald-200 transition">Profil</a>
           {% if current_user.is_super_admin %}
           <a href="{{ url_for('admin.users') }}" class="hover:text-emerald-200 transition">Kelola Admin</a>
+          <a href="{{ url_for('admin.settings') }}" class="hover:text-emerald-200 transition">Pengaturan</a>
           {% endif %}
           <a href="{{ url_for('auth.change_password') }}" class="hover:text-emerald-200 transition">Ganti Password</a>
           <a href="{{ url_for('public.home') }}" target="_blank" class="hover:text-emerald-200 transition">Lihat Web ↗</a>

@@ -1,0 +1,59 @@
+{% extends "public/base.html" %}
+{% block title %}UMKM Warga - {{ site.nama_padukuhan or 'Padukuhan Pakel' }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <h2>Direktori UMKM Warga</h2>
+
+    {% if categories %}
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;">
+      <a class="btn {{ '' if not kategori else 'btn-outline' }}" style="{{ 'color:#1f4e78 !important; border-color:#1f4e78;' if kategori else '' }}" href="{{ url_for('public.umkm') }}">Semua</a>
+      {% for cat in categories %}
+      <a class="btn {{ '' if kategori == cat else 'btn-outline' }}" style="{{ 'color:#1f4e78 !important; border-color:#1f4e78;' if kategori != cat else '' }}" href="{{ url_for('public.umkm', kategori=cat) }}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if umkm_list %}
+      <div class="grid">
+        {% for item in umkm_list %}
+          <article class="card">
+            {% if item.photo_url %}
+              <img src="{{ item.photo_url }}" alt="{{ item.name }}" loading="lazy">
+            {% endif %}
+            <div class="card-body">
+              {% if item.category %}
+                <span class="tag">{{ item.category }}</span>
+              {% endif %}
+              <h3>{{ item.name }}</h3>
+              {% if item.owner_name %}
+                <small style="color: #666; display: block; margin-bottom: 6px;">Pemilik: {{ item.owner_name }}</small>
+              {% endif %}
+              {% if item.description %}
+                <p style="margin: 8px 0;">{{ item.description }}</p>
+              {% endif %}
+              {% if item.whatsapp or item.maps_url %}
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
+                  {% if item.whatsapp %}
+                    <a class="btn" href="https://wa.me/{{ item.whatsapp }}" target="_blank" rel="noopener" style="font-size: 0.85rem; padding: 6px 12px;">
+                      WhatsApp
+                    </a>
+                  {% endif %}
+                  {% if item.maps_url %}
+                    <a class="btn btn-outline" href="{{ item.maps_url }}" target="_blank" rel="noopener" style="color: #1f4e78 !important; border-color: #1f4e78; font-size: 0.85rem; padding: 6px 12px;">
+                      Lihat Maps
+                    </a>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">Belum ada data UMKM warga yang terdaftar.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
