@@ -167,6 +167,8 @@ def reset_user_password(user_id):
         return redirect(url_for("admin.users"))
 
     user.set_password(new_password)
+    user.failed_login_attempts = 0
+    user.locked_until = None
     db.session.commit()
     flash(f"Password untuk akun {user.name} berhasil direset.", "success")
     return redirect(url_for("admin.users"))
