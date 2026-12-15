@@ -2,6 +2,7 @@ import os
 import re
 import uuid
 from datetime import date, datetime, timezone
+from urllib.parse import urlparse
 
 from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -577,6 +578,21 @@ def _extract_map_url(raw: str) -> str:
     return url
 
 
+def _clean_http_url(raw: str) -> str | None:
+    """Terima hanya URL http/https yang valid. Tolak javascript:, data:, dsb.
+
+    Mengembalikan URL bersih, atau None kalau tidak valid.
+    """
+    raw = raw.strip()
+    try:
+        parsed = urlparse(raw)
+    except ValueError:
+        return None
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+        return None
+    return raw
+
+
 def _normalize_whatsapp(raw: str) -> str:
     digits = re.sub(r"[^0-9]", "", raw)
     if digits.startswith("0"):
@@ -651,6 +667,11 @@ def _apply_umkm_form(item: Umkm) -> str | None:
 
     if not name:
         return "Nama usaha UMKM wajib diisi."
+
+    if maps_url:
+        maps_url = _clean_http_url(maps_url)
+        if not maps_url:
+            return "Link Google Maps harus diawali http:// atau https://."
 
     try:
         new_photo = _save_image(request.files.get("photo"), subfolder="umkm")

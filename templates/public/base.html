@@ -45,7 +45,7 @@
 
   <footer class="footer">
     <div class="container">
-      <p>{{ site.footer_text or ('&copy; ' ~ (site.nama_padukuhan or 'Padukuhan'))|safe }}</p>
+      <p>{{ site.footer_text or ('© ' ~ (site.nama_padukuhan or 'Padukuhan')) }}</p>
       {% if site.tagline %}<p>{{ site.tagline }}</p>{% endif %}
       {% if site.alamat %}<p>{{ site.alamat }}</p>{% endif %}
     </div>
