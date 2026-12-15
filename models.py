@@ -18,6 +18,8 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), nullable=False, default="admin")
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     last_login_at = db.Column(db.DateTime(timezone=True))
+    failed_login_attempts = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    locked_until = db.Column(db.DateTime(timezone=True))
     created_at = now_col()
 
     def set_password(self, password):
