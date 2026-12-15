@@ -11,6 +11,7 @@ from flask_login import current_user, login_required
 from flask_wtf import CSRFProtect
 from sqlalchemy.pool import NullPool
 
+from antispam import init_antispam
 from extensions import db, login_manager
 from models import Setting, User
 from routes.admin import admin_bp
@@ -76,6 +77,7 @@ def create_app():
     app.register_blueprint(public_bp)  # homepage "/" ada di sini
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
+    init_antispam(app)
 
     # ---------- Data situs untuk semua template ----------
     @app.context_processor
