@@ -22,6 +22,7 @@
       <h3 style="margin-top: 0; color: #1f4e78;">Kirim Kritik &amp; Saran</h3>
       <form method="POST" class="form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% include "public/_antispam.html" %}
 
         <label for="name">Nama Lengkap</label>
         <input type="text" id="name" name="name" value="{{ name or '' }}" required maxlength="100" placeholder="Masukkan nama Anda">

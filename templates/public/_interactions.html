@@ -31,6 +31,7 @@
 
   <form method="POST" action="{{ url_for('public.add_comment', target_type=target_type, target_id=target_id) }}" class="form" style="margin-bottom: 24px;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% include "public/_antispam.html" %}
     <label for="author_name">Nama Anda</label>
     <input type="text" id="author_name" name="author_name" required maxlength="100" placeholder="Masukkan nama Anda">
 
