@@ -1,6 +1,8 @@
 import uuid
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+
+from antispam import FORM_ERRORS, check_form
 from extensions import db
 from models import Album, Comment, Message, Official, Post, Reaction, Umkm
 
@@ -147,6 +149,16 @@ def react(target_type, target_id):
 @public_bp.route("/interaksi/<target_type>/<int:target_id>/komentar", methods=["POST"])
 def add_comment(target_type, target_id):
     target_url = _get_target_url(target_type, target_id)
+
+    verdict = check_form()
+    if verdict == "bot":
+        # Pura-pura sukses supaya bot tidak tahu bahwa dirinya ditolak.
+        flash("Komentar Anda berhasil dikirim.", "success")
+        return redirect(target_url + "#interaksi")
+    if verdict != "ok":
+        flash(FORM_ERRORS[verdict], "danger")
+        return redirect(target_url + "#interaksi")
+
     author_name = request.form.get("author_name", "").strip()
     content = request.form.get("content", "").strip()
 
@@ -199,6 +211,14 @@ def kontak():
         name = request.form.get("name", "").strip()
         contact = request.form.get("contact", "").strip() or None
         message_text = request.form.get("message", "").strip()
+
+        verdict = check_form()
+        if verdict == "bot":
+            flash("Terima kasih! Pesan atau saran Anda sudah terkirim.", "success")
+            return redirect(url_for("public.kontak"))
+        if verdict != "ok":
+            flash(FORM_ERRORS[verdict], "danger")
+            return render_template("public/kontak.html", name=name, contact=contact or "", message=message_text)
 
         if not name or not message_text:
             flash("Nama dan isi pesan wajib diisi.", "danger")
