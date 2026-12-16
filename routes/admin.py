@@ -10,7 +10,7 @@ from werkzeug.utils import secure_filename
 
 from decorators import super_admin_required
 from extensions import db
-from models import Album, Comment, Message, Official, Photo, Post, Setting, Umkm, User
+from models import Album, Comment, Message, Official, Photo, Post, Reaction, Setting, Umkm, User
 from supabase_client import SUPABASE_STORAGE_BUCKET, get_storage_client
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -186,6 +186,21 @@ def posts():
     return render_template("admin/posts.html", posts=query.all(), status_filter=status_filter)
 
 
+def _delete_interactions(target_type: str, target_id: int) -> None:
+    """Hapus komentar dan reaksi milik sebuah post/album.
+
+    Tabel comments dan reactions merujuk target lewat (target_type, target_id) tanpa
+    foreign key, jadi database tidak ikut menghapusnya secara otomatis. Dipanggil
+    sebelum commit agar penghapusan target dan interaksinya terjadi dalam satu transaksi.
+    """
+    Comment.query.filter_by(target_type=target_type, target_id=target_id).delete(
+        synchronize_session=False
+    )
+    Reaction.query.filter_by(target_type=target_type, target_id=target_id).delete(
+        synchronize_session=False
+    )
+
+
 def _apply_post_form(post: Post, is_new: bool) -> str | None:
     """Validasi dan terapkan data form artikel. Mengembalikan pesan error jika gagal."""
     title = request.form.get("title", "").strip()
@@ -203,7 +218,10 @@ def _apply_post_form(post: Post, is_new: bool) -> str | None:
         return str(err)
 
     post.title = title
-    post.slug = _generate_unique_slug(title, exclude_id=None if is_new else post.id)
+    # Slug hanya dibuat ulang selama artikel belum pernah terbit. Setelah terbit, URL-nya
+    # mungkin sudah dibagikan (WhatsApp, dll) sehingga tidak boleh berubah saat judul diedit.
+    if is_new or not post.published_at:
+        post.slug = _generate_unique_slug(title, exclude_id=None if is_new else post.id)
     post.category = category if category in POST_CATEGORIES else "berita"
     post.excerpt = (excerpt or content[:160].replace("\n", " "))[:300]
     post.content = content
@@ -273,6 +291,7 @@ def toggle_post_status(post_id):
 def delete_post(post_id):
     post = Post.query.get_or_404(post_id)
     title = post.title
+    _delete_interactions("post", post.id)
     db.session.delete(post)
     db.session.commit()
     flash(f"Artikel '{title}' berhasil dihapus.", "info")
@@ -354,6 +373,7 @@ def edit_album(album_id):
 def delete_album(album_id):
     album = Album.query.get_or_404(album_id)
     title = album.title
+    _delete_interactions("album", album.id)
     db.session.delete(album)
     db.session.commit()
     flash(f"Album '{title}' beserta seluruh fotonya berhasil dihapus.", "info")
